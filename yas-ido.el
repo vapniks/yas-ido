@@ -79,7 +79,7 @@
 ;;; Require
 (require 'ido)
 (require 'yasnippet)
-
+(require 'cl-lib)
 ;;; Code:
 
 ;;;###autoload
@@ -93,12 +93,12 @@
 (defun yas-ido-get-mode-dir (mode)
   "Given major-mode symbol MODE, return the directory containing snippets for that mode.
 If there is no snippets directory associated with that mode return `(yas-ido-root-directory)'."
-  (let* ((templates (yas--all-templates (remove-duplicates (list (gethash mode yas--tables)))))
+  (let* ((templates (yas--all-templates (cl-remove-duplicates (list (gethash mode yas--tables)))))
          (full-file-names (mapcar #'(lambda (template) (yas--template-file template)) templates))
          (regex (regexp-opt (list (concat "/" (symbol-name mode) "/")))))
-    (or (dolist (file-name full-file-names)
+    (or (cl-dolist (file-name full-file-names)
           (when (string-match regex file-name)
-            (return (substring file-name 0 (match-end 0)))))
+            (cl-return (substring file-name 0 (match-end 0)))))
         (yas-ido-root-directory))))
 
 ;;;###autoload
@@ -163,6 +163,37 @@ When called non-interactively make/edit a snippet in file at LOCATION placing CO
   (call-interactively
    (if arg 'yas-ido-edit-snippet
      'yas-ido-expand-snippet)))
+
+;;;###autoload
+(defmacro yas-ido-make-snippet-command (name dir)
+  "Define an interactive command called NAME for the snippets in DIR.
+NAME may be a symbol (quoted or unquoted) or a literal string.
+DIR is a form which should evaluate to a directory name; it is evaluated each time the command is called.
+The command prompts for a snippet file in DIR using ido, and expands it at point.
+With a prefix arg it instead behaves like`yas-ido-edit-snippet', with DIR as the starting directory.
+The value of the macro form is the command symbol."
+  (let ((cmd (cond ((stringp name) (intern name))
+                   ((memq (car-safe name) '(quote function)) (cadr name))
+                   (t name)))
+        (arg (make-symbol "arg"))
+        (d (make-symbol "dir")))
+    (unless (and cmd (symbolp cmd))
+      (error "Invalid command name: %S" name))
+    `(defun ,cmd (,arg)
+       ,(format "Select a snippet in %S using ido, and expand it at point.
+With prefix ARG, edit/create the snippet instead (see `yas-ido-edit-snippet')." dir)
+       (interactive "P")
+       (unless yas-minor-mode (yas-minor-mode 1))
+       (let ((,d (file-name-as-directory (expand-file-name ,dir))))
+         (if ,arg
+             (yas-ido-edit-snippet
+              (ido-read-file-name "Snippet file: " ,d)
+              (if (and (use-region-p)
+                       (y-or-n-p "Insert currently selected region? "))
+                  (buffer-substring-no-properties (region-beginning) (region-end))
+                ""))
+           (yas-ido-expand-snippet
+            (ido-read-file-name "Snippet file: " ,d nil t)))))))
 
 (provide 'yas-ido)
 
