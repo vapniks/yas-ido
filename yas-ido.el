@@ -95,11 +95,14 @@
 If there is no snippets directory associated with that mode return `(yas-ido-root-directory)'."
   (let* ((templates (yas--all-templates (cl-remove-duplicates (list (gethash mode yas--tables)))))
          (full-file-names (mapcar #'(lambda (template) (yas--template-file template)) templates))
-         (regex (regexp-opt (list (concat "/" (symbol-name mode) "/")))))
+         (regex (regexp-opt (list (concat "/" (symbol-name mode) "/"))))
+	 (rootdir (yas-ido-root-directory))
+	 (modedir (file-name-concat rootdir (symbol-name major-mode))))
     (or (cl-dolist (file-name full-file-names)
           (when (string-match regex file-name)
             (cl-return (substring file-name 0 (match-end 0)))))
-        (yas-ido-root-directory))))
+	(and (file-accessible-directory-p modedir) modedir)
+        rootdir)))
 
 ;;;###autoload
 (defun yas-ido-expand-snippet (location)
