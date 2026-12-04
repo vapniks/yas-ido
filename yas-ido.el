@@ -78,6 +78,7 @@
 
 ;;; Require
 (require 'ido)
+(require 'yasnippet)
 
 ;;; Code:
 
