@@ -198,6 +198,39 @@ With prefix ARG, edit/create the snippet instead (see `yas-ido-edit-snippet')." 
            (yas-ido-expand-snippet
             (ido-read-file-name "Snippet file: " ,d nil t)))))))
 
+;;;###autoload
+(defmacro yas-ido-make-look-command (name dir &optional bufname)
+  "Define an interactive command called NAME for viewing the snippets in DIR with `look-at-files'.
+NAME may be a symbol (quoted or unquoted) or a literal string.
+DIR is a form which should evaluate to a directory name; it is evaluated each time the command is called.
+The command runs `look-at-files' on the (non-backup) files in DIR.
+By default the look buffer will be named *MODE yasnippets* where MODE is the last part of the path in DIR.
+If BUFNAME is supplied then that will be used to name the look buffer."
+  (require 'look-dired)
+  (let* ((cmd (cond ((stringp name) (intern name))
+                    ((memq (car-safe name) '(quote function)) (cadr name))
+                    (t name)))
+	 (d (make-symbol "dir"))
+	 (parts (make-symbol "parts")))
+    (unless (and cmd (symbolp cmd))
+      (error "Invalid command name: %S" name))
+    `(defun ,cmd nil
+       ,(format "View snippets in %s using `look-at-files'." dir)
+       (interactive)
+       (let ((,d (file-name-as-directory (expand-file-name ,dir))))
+	 (look-at-files nil nil (or ,bufname
+				    (let ((,parts (file-name-split ,d)))
+				      (concat "*"
+					      (if (file-directory-p ,d)
+						  (car (last (cl-remove "" ,parts)))
+						(mapconcat 'identity (subseq ,parts -2) "/"))
+					      " snippets*")))
+			nil
+			(file-expand-wildcards (if (file-directory-p ,d)
+						   (concat ,d "/.*[^~]")
+						 ,d)
+					       nil t))))))
+
 (provide 'yas-ido)
 
 ;; (magit-push)
