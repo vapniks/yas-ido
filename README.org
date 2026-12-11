@@ -14,7 +14,7 @@ Below are complete command list:
 
 * Macros
  - `yas-ido-make-snippet-command' : create an interactive user command that prompts for a snippet in a predefined directory.
- 
+ - `yas-ido-make-look-command' : Define an interactive command called NAME for viewing the snippets in DIR with `look-at-files'.
 * Customize
 You may need to change the value of `yas-ido-snippet-header-file' (which see)
 This can be done by:
